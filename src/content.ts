@@ -50,6 +50,20 @@ function getPRInfo() {
 }
 
 /**
+ * ファイルパスから不可視文字を除去
+ */
+function cleanFilePath(path: string): string {
+  return (
+    path
+      .trim()
+      // ゼロ幅スペース、制御文字を除去
+      .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
+      // その他の制御文字を除去
+      .replace(/[\u0000-\u001F\u007F-\u009F]/g, '')
+  );
+}
+
+/**
  * ファイルヘッダー要素からファイルパスを抽出
  * 旧UI: data-path 属性から取得
  * 新UI: <code> タグ内のテキストから取得
@@ -58,27 +72,27 @@ function extractFilePath(header: Element): string | null {
   // 旧UI: data-path 属性
   const dataPath = header.getAttribute('data-path');
   if (dataPath) {
-    return dataPath;
+    return cleanFilePath(dataPath);
   }
 
   // 新UI: <code> タグ内のファイルパス
   // パターン1: h3 > a > code
   const codeInLink = header.querySelector('h3 a code');
   if (codeInLink?.textContent) {
-    // ゼロ幅スペースなどを除去
-    return codeInLink.textContent.trim().replace(/[\u200B-\u200D\uFEFF]/g, '');
+    return cleanFilePath(codeInLink.textContent);
   }
 
   // パターン2: [class*="file-name"] > a > code
   const codeInFileName = header.querySelector('[class*="file-name"] code');
   if (codeInFileName?.textContent) {
-    return codeInFileName.textContent.trim().replace(/[\u200B-\u200D\uFEFF]/g, '');
+    return cleanFilePath(codeInFileName.textContent);
   }
 
   // パターン3: data-path を持つ子孫要素
   const childWithPath = header.querySelector('[data-path]');
   if (childWithPath) {
-    return childWithPath.getAttribute('data-path');
+    const path = childWithPath.getAttribute('data-path');
+    return path ? cleanFilePath(path) : null;
   }
 
   return null;
