@@ -178,12 +178,17 @@ func main() {
 	var openPath string
 	if message.FilePath != "" {
 		// 特定のファイルを開く
-		openPath = filepath.Join(message.RepoPath, message.FilePath)
-		log(fmt.Sprintf("Opening file in Cursor: %s", openPath))
+		fullPath := filepath.Join(message.RepoPath, message.FilePath)
+		log(fmt.Sprintf("Checking file: %s", fullPath))
 
-		if _, err := os.Stat(openPath); os.IsNotExist(err) {
-			sendMessage(Response{Success: false, Error: fmt.Sprintf("File not found: %s", message.FilePath)})
-			return
+		if _, err := os.Stat(fullPath); os.IsNotExist(err) {
+			// ファイルが存在しない場合は警告してリポジトリルートを開く
+			log(fmt.Sprintf("File not found in branch %s: %s", message.Branch, message.FilePath))
+			log("Opening repository root instead")
+			openPath = message.RepoPath
+		} else {
+			openPath = fullPath
+			log(fmt.Sprintf("Opening file in Cursor: %s", openPath))
 		}
 	} else {
 		// リポジトリのルートを開く
@@ -193,7 +198,7 @@ func main() {
 
 	_, err = runCommand("open", []string{"-a", "Cursor", openPath}, message.RepoPath)
 	if err != nil {
-		sendMessage(Response{Success: false, Error: "Failed to open in Cursor. Make sure Cursor is installed."})
+		sendMessage(Response{Success: false, Error: fmt.Sprintf("Failed to open in Cursor. Make sure Cursor is installed. Error: %v", err)})
 		return
 	}
 
