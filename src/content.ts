@@ -2,6 +2,7 @@ import type { OpenInCursorMessage, RepoMapping, StorageData } from './types';
 
 /**
  * ブランチ名を取得（旧UI・新UI両対応）
+ * PR の head ブランチ（レビュー対象）を返す
  */
 function extractBranchName(): string {
   // 旧UI: .head-ref クラス
@@ -17,6 +18,9 @@ function extractBranchName(): string {
     '[class*="BranchName"]',
   ];
 
+  const branches: string[] = [];
+  const commonBaseBranches = ['main', 'master', 'develop', 'development', 'staging'];
+
   for (const selector of branchNameSelectors) {
     const elements = Array.from(document.querySelectorAll(selector));
     for (const element of elements) {
@@ -26,11 +30,25 @@ function extractBranchName(): string {
         // PRタイトルや他の要素を除外
         // ブランチ名は通常、a タグ内に含まれる
         const isInLink = element.closest('a[href*="/tree/"]');
-        if (isInLink) {
-          return text;
+        if (isInLink && !branches.includes(text)) {
+          branches.push(text);
         }
       }
     }
+  }
+
+  // ブランチが見つかった場合
+  if (branches.length > 0) {
+    // 一般的な base ブランチ名を除外
+    const headBranches = branches.filter((b) => !commonBaseBranches.includes(b));
+    
+    // base 以外のブランチがあればそれを返す（head ブランチ）
+    if (headBranches.length > 0) {
+      return headBranches[0];
+    }
+    
+    // すべてが base ブランチ名の場合は最初のものを返す
+    return branches[0];
   }
 
   return '';
@@ -316,3 +334,4 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
+
