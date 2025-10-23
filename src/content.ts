@@ -4,45 +4,22 @@ import type { OpenInCursorMessage, RepoMapping, StorageData } from './types';
  * ブランチ名を取得（旧UI・新UI両対応）
  */
 function extractBranchName(): string {
-  // パターン1: 旧UI - .head-ref クラス
+  // 旧UI: .head-ref クラス
   const headRefElement = document.querySelector('.head-ref') as HTMLElement | null;
   if (headRefElement?.textContent?.trim()) {
     return headRefElement.textContent.trim();
   }
 
-  // パターン2: 新UI - [data-hovercard-type="pull_request"] の中の span
-  const hovercardElement = document.querySelector(
-    '[data-hovercard-type="pull_request"] span.css-truncate-target'
-  ) as HTMLElement | null;
-  if (hovercardElement?.textContent?.trim()) {
-    return hovercardElement.textContent.trim();
-  }
-
-  // パターン3: "from" の後のブランチ名（新旧UI共通のフォールバック）
-  // 例: "username wants to merge ... from branch-name into ..."
-  const pageText = document.body.textContent || '';
-  const fromMatch = pageText.match(/\bfrom\s+([^\s]+)\s+into\b/);
-  if (fromMatch?.[1]) {
-    // ユーザー名プレフィックスを除去 (例: "username:branch" -> "branch")
-    const branchName = fromMatch[1].split(':').pop() || '';
-    if (branchName) {
-      return branchName;
-    }
-  }
-
-  // パターン4: URL から取得を試みる（GitHub API 呼び出しも可能だが、まずは DOM から）
-  // data-url 属性などからブランチ名を探す
-  const branchLinks = Array.from(document.querySelectorAll('a[href*="/tree/"]'));
-  for (const link of branchLinks) {
-    const href = link.getAttribute('href');
-    if (href) {
-      const match = href.match(/\/tree\/([^/?#]+)/);
-      if (match?.[1]) {
-        // PR の head ブランチかどうかを確認（base ではなく）
-        const isHeadBranch = link.closest('.head-ref') !== null;
-        if (isHeadBranch) {
-          return decodeURIComponent(match[1]);
-        }
+  // 新UI: span.css-truncate-target（PR の head ブランチ）
+  const truncateElements = Array.from(document.querySelectorAll('span.css-truncate-target'));
+  for (const element of truncateElements) {
+    const text = element.textContent?.trim();
+    // ブランチ名らしい文字列（スペースを含まない）かチェック
+    if (text && !text.includes(' ') && text.length > 0) {
+      // PR タイトルではなくブランチ名であることを確認
+      const parent = element.closest('[data-hovercard-type="pull_request"]');
+      if (parent) {
+        return text;
       }
     }
   }
@@ -243,9 +220,24 @@ function createCursorButton(filePath: string): HTMLElement {
 async function openInCursor(filePath: string) {
   const prInfo = getPRInfo();
 
+  // ブランチ名チェック
+  if (!prInfo.branch) {
+    throw new Error('ブランチ名を取得できませんでした。ページを再読み込みしてください。');
+  }
+
   // リポジトリマッピングを取得
-  const result = await chrome.storage.sync.get('repoMappings');
-  const repoMappings: RepoMapping = (result as StorageData).repoMappings || {};
+  let repoMappings: RepoMapping = {};
+  try {
+    if (!chrome.storage?.sync) {
+      throw new Error('Chrome Storage API が利用できません。拡張機能を再インストールしてください。');
+    }
+    const result = await chrome.storage.sync.get('repoMappings');
+    repoMappings = result.repoMappings || {};
+  } catch (error) {
+    throw new Error(
+      `設定の読み込みに失敗しました: ${error instanceof Error ? error.message : 'Unknown error'}`
+    );
+  }
 
   const repoKey = `${prInfo.owner}/${prInfo.repo}`;
   const localPath = repoMappings[repoKey];
@@ -254,10 +246,6 @@ async function openInCursor(filePath: string) {
     throw new Error(
       `リポジトリ "${repoKey}" のローカルパスが設定されていません。\n拡張機能の設定画面で追加してください。`
     );
-  }
-
-  if (!prInfo.branch) {
-    throw new Error('ブランチ名を取得できませんでした。');
   }
 
   // Background script 経由で Native Host を呼び出し
