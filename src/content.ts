@@ -10,16 +10,25 @@ function extractBranchName(): string {
     return headRefElement.textContent.trim();
   }
 
-  // 新UI: span.css-truncate-target（PR の head ブランチ）
-  const truncateElements = Array.from(document.querySelectorAll('span.css-truncate-target'));
-  for (const element of truncateElements) {
-    const text = element.textContent?.trim();
-    // ブランチ名らしい文字列（スペースを含まない）かチェック
-    if (text && !text.includes(' ') && text.length > 0) {
-      // PR タイトルではなくブランチ名であることを確認
-      const parent = element.closest('[data-hovercard-type="pull_request"]');
-      if (parent) {
-        return text;
+  // 新UI: prc-BranchName または PullRequestHeaderSummary-module__truncateBranch を含むクラス
+  const branchNameSelectors = [
+    '[class*="prc-BranchName"]',
+    '[class*="truncateBranch"]',
+    '[class*="BranchName"]',
+  ];
+
+  for (const selector of branchNameSelectors) {
+    const elements = Array.from(document.querySelectorAll(selector));
+    for (const element of elements) {
+      const text = element.textContent?.trim();
+      // ブランチ名らしい文字列（空でない、長すぎない）
+      if (text && text.length > 0 && text.length < 200 && !text.includes('\n')) {
+        // PRタイトルや他の要素を除外
+        // ブランチ名は通常、a タグ内に含まれる
+        const isInLink = element.closest('a[href*="/tree/"]');
+        if (isInLink) {
+          return text;
+        }
       }
     }
   }
