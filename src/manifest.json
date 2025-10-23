@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "GitHub Cursor Switcher",
+  "version": "1.0.0",
+  "description": "GitHub PR レビュー時に Cursor でブランチを開く",
+  "permissions": ["storage", "nativeMessaging"],
+  "host_permissions": ["https://github.com/*"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://github.com/*/pull/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "options_page": "options.html"
+}

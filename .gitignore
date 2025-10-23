@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+
+# TypeScript で生成された JS ファイル
+src/**/*.js
+src/**/*.js.map
+

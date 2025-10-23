@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GitHub Cursor Switcher - 設定</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f6f8fa;
+    }
+    h1 {
+      color: #24292e;
+      border-bottom: 1px solid #e1e4e8;
+      padding-bottom: 10px;
+    }
+    .container {
+      background: white;
+      padding: 20px;
+      border-radius: 6px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+      margin-bottom: 20px;
+    }
+    .description {
+      color: #586069;
+      margin-bottom: 20px;
+    }
+    .mapping-list {
+      margin-bottom: 20px;
+    }
+    .mapping-item {
+      display: flex;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 10px;
+      background: #f6f8fa;
+      border-radius: 4px;
+    }
+    .mapping-item input {
+      flex: 1;
+      padding: 8px 12px;
+      border: 1px solid #d1d5da;
+      border-radius: 4px;
+      font-size: 14px;
+      margin-right: 10px;
+    }
+    .mapping-item button {
+      padding: 8px 16px;
+      background: #d73a49;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .mapping-item button:hover {
+      background: #cb2431;
+    }
+    .add-button {
+      padding: 10px 20px;
+      background: #2ea44f;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .add-button:hover {
+      background: #2c974b;
+    }
+    .save-button {
+      padding: 10px 20px;
+      background: #0366d6;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+      margin-right: 10px;
+    }
+    .save-button:hover {
+      background: #0256c5;
+    }
+    .status {
+      margin-top: 10px;
+      padding: 10px;
+      border-radius: 4px;
+      display: none;
+    }
+    .status.success {
+      background: #d4edda;
+      color: #155724;
+      display: block;
+    }
+    .status.error {
+      background: #f8d7da;
+      color: #721c24;
+      display: block;
+    }
+    .example {
+      background: #fff5b1;
+      padding: 10px;
+      border-radius: 4px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+    .example code {
+      background: #fff;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+  <h1>🔧 GitHub Cursor Switcher 設定</h1>
+
+  <div class="container">
+    <h2>リポジトリマッピング</h2>
+    <div class="description">
+      GitHub のリポジトリとローカルパスの対応を設定します。
+    </div>
+    <div class="example">
+      <strong>例:</strong><br>
+      リポジトリ: <code>octocat/Hello-World</code><br>
+      ローカルパス: <code>/Users/username/projects/Hello-World</code>
+    </div>
+
+    <div id="mappings" class="mapping-list"></div>
+
+    <button id="add-mapping" class="add-button">➕ マッピングを追加</button>
+  </div>
+
+  <div class="container">
+    <button id="save" class="save-button">💾 保存</button>
+    <div id="status" class="status"></div>
+  </div>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>
+
