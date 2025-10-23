@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite build --watch --mode development",
-    "build": "vite build",
+    "build": "vite build && npm run build:native",
+    "build:native": "cd src/native-host && go build -o ../../dist/native-host/cursor-opener cursor-opener.go",
     "type-check": "tsc --noEmit",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
@@ -14,6 +15,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.2.7",
     "@types/chrome": "^0.0.268",
+    "@types/node": "^24.9.1",
     "typescript": "^5.5.0",
     "vite": "^5.3.0",
     "vite-plugin-static-copy": "^1.0.6"

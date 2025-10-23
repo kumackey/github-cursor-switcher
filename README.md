@@ -15,10 +15,7 @@ GitHub の PR レビュー時に、ワンクリックで Cursor を開いてブ�
 - macOS（現在 macOS のみ対応）
 - Google Chrome または Chromium ベースのブラウザ
 - [Cursor](https://cursor.sh/) エディタ
-- [jq](https://stedolan.github.io/jq/)（JSON パーサー）
-  ```bash
-  brew install jq
-  ```
+- Node.js（開発用）
 
 ## 📦 インストール手順
 
@@ -57,12 +54,25 @@ npm run build
 
 ### 6. Native Messaging Host をインストール
 
+Native Messaging Host のマニフェストを作成：
+
 ```bash
-cd native-host
-./install.sh
+mkdir -p "$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
 ```
 
-インストールスクリプトが拡張機能 ID を聞いてくるので、手順5でメモした ID を入力します。
+`~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.github.cursor.opener.json` を作成し、以下の内容を記述（`YOUR_EXTENSION_ID` は手順5の ID に、`YOUR_USERNAME` は実際のユーザー名に置き換え）：
+
+```json
+{
+  "name": "com.github.cursor.opener",
+  "description": "Native messaging host for GitHub Cursor Switcher",
+  "path": "/Users/YOUR_USERNAME/development/github-switch-cursor/dist/native-host/cursor-opener.js",
+  "type": "stdio",
+  "allowed_origins": [
+    "chrome-extension://YOUR_EXTENSION_ID/"
+  ]
+}
+```
 
 ### 7. リポジトリマッピングを設定
 
@@ -97,19 +107,26 @@ npm run type-check
 ```
 github-switch-cursor/
 ├── src/
-│   ├── manifest.json        # Chrome 拡張のマニフェスト
-│   ├── types.ts             # TypeScript 型定義
 │   ├── background.ts        # バックグラウンドスクリプト（Native Messaging）
 │   ├── content.ts           # コンテンツスクリプト（ボタン追加）
+│   ├── options.ts           # 設定画面のロジック
 │   ├── options.html         # 設定画面
-│   └── options.ts           # 設定画面のロジック
-├── native-host/
-│   ├── cursor-opener.sh     # Native Messaging Host（シェルスクリプト）
-│   ├── com.github.cursor.opener.json  # Native Host マニフェスト
-│   └── install.sh           # インストールスクリプト
+│   ├── manifest.json        # Chrome 拡張のマニフェスト
+│   ├── types.ts             # TypeScript 型定義
+│   └── native-host/
+│       └── cursor-opener.ts # Native Messaging Host（TypeScript）
 ├── dist/                    # ビルド出力（gitignore）
+│   ├── background.js
+│   ├── content.js
+│   ├── options.js
+│   ├── options.html
+│   ├── manifest.json
+│   └── native-host/
+│       └── cursor-opener.js # Native Host（コンパイル済み）
 ├── package.json
 ├── tsconfig.json
+├── tsconfig.native.json    # Native Host 用 TypeScript 設定
+├── biome.json              # Biome 設定
 └── vite.config.ts
 ```
 
@@ -121,10 +138,13 @@ github-switch-cursor/
 2. ログファイルを確認: `~/Library/Logs/cursor-opener.log`
 3. リポジトリマッピングが正しく設定されているか確認
 
-### "jq is not installed" エラー
+### Node.js のバージョンが古い
+
+Node.js 16 以上が必要です：
 
 ```bash
-brew install jq
+node -v  # バージョン確認
+brew upgrade node  # アップグレード
 ```
 
 ### "Native host error" が出る
@@ -134,7 +154,11 @@ brew install jq
    ls -la "$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.github.cursor.opener.json"
    ```
 2. manifest ファイルの `path` と `allowed_origins` が正しいか確認
-3. `cursor-opener.sh` に実行権限があるか確認
+3. `cursor-opener.js` がビルドされているか確認:
+   ```bash
+   ls -la dist/native-host/cursor-opener.js
+   ```
+   ビルドされていない場合は `npm run build`
 
 ### ブランチが見つからない
 
