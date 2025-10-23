@@ -1,5 +1,55 @@
 import type { OpenInCursorMessage, RepoMapping, StorageData } from './types';
 
+/**
+ * ブランチ名を取得（旧UI・新UI両対応）
+ */
+function extractBranchName(): string {
+  // パターン1: 旧UI - .head-ref クラス
+  const headRefElement = document.querySelector('.head-ref') as HTMLElement | null;
+  if (headRefElement?.textContent?.trim()) {
+    return headRefElement.textContent.trim();
+  }
+
+  // パターン2: 新UI - [data-hovercard-type="pull_request"] の中の span
+  const hovercardElement = document.querySelector(
+    '[data-hovercard-type="pull_request"] span.css-truncate-target'
+  ) as HTMLElement | null;
+  if (hovercardElement?.textContent?.trim()) {
+    return hovercardElement.textContent.trim();
+  }
+
+  // パターン3: "from" の後のブランチ名（新旧UI共通のフォールバック）
+  // 例: "username wants to merge ... from branch-name into ..."
+  const pageText = document.body.textContent || '';
+  const fromMatch = pageText.match(/\bfrom\s+([^\s]+)\s+into\b/);
+  if (fromMatch?.[1]) {
+    // ユーザー名プレフィックスを除去 (例: "username:branch" -> "branch")
+    const branchName = fromMatch[1].split(':').pop() || '';
+    if (branchName) {
+      return branchName;
+    }
+  }
+
+  // パターン4: URL から取得を試みる（GitHub API 呼び出しも可能だが、まずは DOM から）
+  // data-url 属性などからブランチ名を探す
+  const branchLinks = Array.from(document.querySelectorAll('a[href*="/tree/"]'));
+  for (const link of branchLinks) {
+    const href = link.getAttribute('href');
+    if (href) {
+      const match = href.match(/\/tree\/([^/?#]+)/);
+      if (match?.[1]) {
+        // PR の head ブランチかどうかを確認（base ではなく）
+        const isHeadBranch = link.closest('.head-ref') !== null;
+        if (isHeadBranch) {
+          return decodeURIComponent(match[1]);
+        }
+      }
+    }
+  }
+
+  return '';
+}
+
 // PR ページの情報を取得
 function getPRInfo() {
   const pathParts = window.location.pathname.split('/');
@@ -7,9 +57,8 @@ function getPRInfo() {
   const repo = pathParts[2];
   const prNumber = pathParts[4];
 
-  // ブランチ名を取得（PR ヘッダーから）
-  const branchElement = document.querySelector('.head-ref') as HTMLElement | null;
-  const branch = branchElement?.textContent?.trim() || '';
+  // ブランチ名を取得
+  const branch = extractBranchName();
 
   return { owner, repo, branch, prNumber };
 }
