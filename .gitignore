@@ -3,7 +3,3 @@ dist/
 *.log
 .DS_Store
 
-# TypeScript で生成された JS ファイル (dist 以外)
-src/**/*.js
-src/**/*.js.map
-
