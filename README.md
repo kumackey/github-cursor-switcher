@@ -22,9 +22,8 @@ GitHub の PR レビュー時に、ワンクリックで Cursor を開いてブ�
 ### 1. プロジェクトをクローン
 
 ```bash
-cd /Users/01056840/development
-git clone [このリポジトリの URL] github-switch-cursor
-cd github-switch-cursor
+git clone https://github.com/kumackey/github-cursor-switcher.git
+cd github-cursor-switcher
 ```
 
 ### 2. 依存関係をインストール
@@ -60,13 +59,13 @@ Native Messaging Host のマニフェストを作成：
 mkdir -p "$HOME/Library/Application Support/Google/Chrome/NativeMessagingHosts"
 ```
 
-`~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.github.cursor.opener.json` を作成し、以下の内容を記述（`YOUR_EXTENSION_ID` は手順5の ID に、`YOUR_USERNAME` は実際のユーザー名に置き換え）：
+`~/Library/Application Support/Google/Chrome/NativeMessagingHosts/com.github.cursor.opener.json` を作成し、以下の内容を記述（`YOUR_EXTENSION_ID` は手順5の ID に、`YOUR_PATH` は実際のインストールパスに置き換え）：
 
 ```json
 {
   "name": "com.github.cursor.opener",
   "description": "Native messaging host for GitHub Cursor Switcher",
-  "path": "/Users/YOUR_USERNAME/development/github-switch-cursor/dist/native-host/cursor-opener.js",
+  "path": "YOUR_PATH/github-cursor-switcher/dist/native-host/cursor-opener",
   "type": "stdio",
   "allowed_origins": [
     "chrome-extension://YOUR_EXTENSION_ID/"
@@ -102,34 +101,6 @@ npm run dev
 npm run type-check
 ```
 
-### プロジェクト構造
-
-```
-github-switch-cursor/
-├── src/
-│   ├── background.ts        # バックグラウンドスクリプト（Native Messaging）
-│   ├── content.ts           # コンテンツスクリプト（ボタン追加）
-│   ├── options.ts           # 設定画面のロジック
-│   ├── options.html         # 設定画面
-│   ├── manifest.json        # Chrome 拡張のマニフェスト
-│   ├── types.ts             # TypeScript 型定義
-│   └── native-host/
-│       └── cursor-opener.ts # Native Messaging Host（TypeScript）
-├── dist/                    # ビルド出力（gitignore）
-│   ├── background.js
-│   ├── content.js
-│   ├── options.js
-│   ├── options.html
-│   ├── manifest.json
-│   └── native-host/
-│       └── cursor-opener.js # Native Host（コンパイル済み）
-├── package.json
-├── tsconfig.json
-├── tsconfig.native.json    # Native Host 用 TypeScript 設定
-├── biome.json              # Biome 設定
-└── vite.config.ts
-```
-
 ## 🐛 トラブルシューティング
 
 ### ボタンを押しても何も起こらない
@@ -137,15 +108,6 @@ github-switch-cursor/
 1. ブラウザのコンソール（F12）でエラーを確認
 2. ログファイルを確認: `~/Library/Logs/cursor-opener.log`
 3. リポジトリマッピングが正しく設定されているか確認
-
-### Node.js のバージョンが古い
-
-Node.js 16 以上が必要です：
-
-```bash
-node -v  # バージョン確認
-brew upgrade node  # アップグレード
-```
 
 ### "Native host error" が出る
 
@@ -167,11 +129,11 @@ brew upgrade node  # アップグレード
 
 ## 📝 ライセンス
 
-個人利用向けプロジェクトです。
+MIT License
 
 ## 🤝 貢献
 
-個人使用を想定していますが、改善案や問題があれば Issue を作成してください。
+バグ報告や機能追加の提案は Issue で、プルリクエストも歓迎します。
 
 ## 🙏 謝辞
 
