@@ -1,4 +1,4 @@
-import type { OpenInCursorMessage, RepoMapping, StorageData } from './types';
+import type { OpenInTerminalMessage, RepoMapping, StorageData } from './types';
 
 /**
  * ブランチ名を取得（旧UI・新UI両対応）
@@ -175,7 +175,7 @@ function findButtonInsertionPoint(header: Element): Element | null {
 }
 
 // ファイル一覧の各ファイルにボタンを追加
-function addCursorButtons() {
+function addTerminalButtons() {
   // 旧UI と 新UI の両方に対応
   // 旧UI: .file-header[data-path], .file-info[data-path]
   // 新UI: [class*="DiffFileHeader-module__"]
@@ -189,7 +189,7 @@ function addCursorButtons() {
 
   fileHeaders.forEach((header) => {
     // 既にボタンがある場合はスキップ
-    if (header.querySelector('.cursor-opener-btn')) {
+    if (header.querySelector('.terminal-opener-btn')) {
       return;
     }
 
@@ -205,7 +205,7 @@ function addCursorButtons() {
     }
 
     // ボタンを作成
-    const button = createCursorButton(filePath);
+    const button = createTerminalButton(filePath);
 
     // 挿入位置を見つける
     const insertionPoint = findButtonInsertionPoint(header);
@@ -219,12 +219,12 @@ function addCursorButtons() {
   });
 }
 
-// Cursor ボタンを作成
-function createCursorButton(filePath: string): HTMLElement {
+// Terminal ボタンを作成
+function createTerminalButton(filePath: string): HTMLElement {
   const button = document.createElement('button');
-  button.className = 'btn btn-sm cursor-opener-btn';
-  button.textContent = '📝 Cursor';
-  button.title = 'Open in Cursor';
+  button.className = 'btn btn-sm terminal-opener-btn';
+  button.textContent = '💻 Terminal';
+  button.title = 'Open in Terminal';
   button.style.marginRight = '4px';
 
   button.addEventListener('click', async (e) => {
@@ -235,20 +235,20 @@ function createCursorButton(filePath: string): HTMLElement {
     button.textContent = '⏳ Opening...';
 
     try {
-      await openInCursor(filePath);
+      await openInTerminal(filePath);
       button.textContent = '✅ Opened';
       setTimeout(() => {
-        button.textContent = '📝 Cursor';
+        button.textContent = '💻 Terminal';
         button.disabled = false;
       }, 2000);
     } catch (error) {
-      console.error('Failed to open in Cursor:', error);
+      console.error('Failed to open in Terminal:', error);
       button.textContent = '❌ Failed';
       alert(
-        `Cursor で開けませんでした: ${error instanceof Error ? error.message : 'Unknown error'}\n\n設定画面でリポジトリマッピングを確認してください。`
+        `ターミナルで開けませんでした: ${error instanceof Error ? error.message : 'Unknown error'}\n\n設定画面でリポジトリマッピングを確認してください。`
       );
       setTimeout(() => {
-        button.textContent = '📝 Cursor';
+        button.textContent = '💻 Terminal';
         button.disabled = false;
       }, 2000);
     }
@@ -257,8 +257,8 @@ function createCursorButton(filePath: string): HTMLElement {
   return button;
 }
 
-// Cursor でファイルを開く
-async function openInCursor(filePath: string) {
+// ターミナルでファイルを開く
+async function openInTerminal(filePath: string) {
   const prInfo = getPRInfo();
 
   // ブランチ名チェック
@@ -290,11 +290,13 @@ async function openInCursor(filePath: string) {
   }
 
   // Background script 経由で Native Host を呼び出し
-  const message: OpenInCursorMessage = {
-    action: 'openInCursor',
+  const message: OpenInTerminalMessage = {
+    action: 'openInTerminal',
     repoPath: localPath,
     branch: prInfo.branch,
     filePath: filePath,
+    owner: prInfo.owner,
+    repo: prInfo.repo,
   };
 
   const response = await chrome.runtime.sendMessage(message);
@@ -306,11 +308,11 @@ async function openInCursor(filePath: string) {
 
 // ページ読み込み時とDOM変更時にボタンを追加
 function init() {
-  addCursorButtons();
+  addTerminalButtons();
 
   // DOM変更を監視（動的に読み込まれるファイルに対応）
   const observer = new MutationObserver(() => {
-    addCursorButtons();
+    addTerminalButtons();
   });
 
   // 旧UI と 新UI の両方のコンテナを監視
