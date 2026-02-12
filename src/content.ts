@@ -1,4 +1,4 @@
-import type { OpenInTerminalMessage, RepoMapping, StorageData } from './types';
+import type { OpenInTerminalMessage, RepoMapping } from './types';
 
 /**
  * ブランチ名を取得（旧UI・新UI両対応）
@@ -41,12 +41,12 @@ function extractBranchName(): string {
   if (branches.length > 0) {
     // 一般的な base ブランチ名を除外
     const headBranches = branches.filter((b) => !commonBaseBranches.includes(b));
-    
+
     // base 以外のブランチがあればそれを返す（head ブランチ）
     if (headBranches.length > 0) {
       return headBranches[0];
     }
-    
+
     // すべてが base ブランチ名の場合は最初のものを返す
     return branches[0];
   }
@@ -76,8 +76,8 @@ function cleanFilePath(path: string): string {
       .trim()
       // ゼロ幅スペース、制御文字を除去
       .replace(/[\u200B-\u200F\u202A-\u202E\uFEFF]/g, '')
-      // その他の制御文字を除去
-      .replace(/[\u0000-\u001F\u007F-\u009F]/g, '')
+      // その他の制御文字を除去 (C0: 0x00-0x1F, DEL+C1: 0x7F-0x9F)
+      .replace(new RegExp('[\\x00-\\x1f\\x7f-\\x9f]', 'g'), '')
   );
 }
 
@@ -270,7 +270,9 @@ async function openInTerminal(filePath: string) {
   let repoMappings: RepoMapping = {};
   try {
     if (!chrome.storage?.sync) {
-      throw new Error('Chrome Storage API が利用できません。拡張機能を再インストールしてください。');
+      throw new Error(
+        'Chrome Storage API が利用できません。拡張機能を再インストールしてください。'
+      );
     }
     const result = await chrome.storage.sync.get('repoMappings');
     repoMappings = result.repoMappings || {};
@@ -336,4 +338,3 @@ if (document.readyState === 'loading') {
 } else {
   init();
 }
-
