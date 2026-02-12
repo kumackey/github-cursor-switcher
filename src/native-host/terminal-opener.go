@@ -29,7 +29,7 @@ type Response struct {
 
 func init() {
 	home, _ := os.UserHomeDir()
-	logFile = filepath.Join(home, "Library", "Logs", "cursor-opener.log")
+	logFile = filepath.Join(home, "Library", "Logs", "terminal-opener.log")
 }
 
 func log(message string) {

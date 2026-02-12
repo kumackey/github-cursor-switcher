@@ -1,4 +1,4 @@
-module github-cursor-switcher/native-host
+module github-terminal-switcher/native-host
 
 go 1.21
 
