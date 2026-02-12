@@ -1,12 +1,12 @@
 {
-  "name": "github-cursor-switcher",
+  "name": "github-terminal-switcher",
   "version": "1.0.0",
-  "description": "GitHub PR レビュー時に Cursor でブランチを開く Chrome 拡張",
+  "description": "GitHub PR レビュー時にターミナルでブランチを開く Chrome 拡張",
   "type": "module",
   "scripts": {
     "dev": "vite build --watch --mode development",
     "build": "vite build && npm run build:native",
-    "build:native": "cd src/native-host && go build -o ../../dist/native-host/cursor-opener cursor-opener.go",
+    "build:native": "cd src/native-host && go build -o ../../dist/native-host/terminal-opener terminal-opener.go",
     "type-check": "tsc --noEmit",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
