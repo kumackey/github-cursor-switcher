@@ -1,21 +1,21 @@
-import type { NativeResponse, OpenInCursorMessage } from './types';
+import type { NativeResponse, OpenInTerminalMessage } from './types';
 
-const NATIVE_HOST_NAME = 'com.github.cursor.opener';
+const NATIVE_HOST_NAME = 'com.github.terminal.opener';
 
 // Content script からのメッセージを受信
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-  if (message.action === 'openInCursor') {
-    handleOpenInCursor(message as OpenInCursorMessage)
+  if (message.action === 'openInTerminal') {
+    handleOpenInTerminal(message as OpenInTerminalMessage)
       .then(sendResponse)
       .catch((error) => {
-        console.error('Error opening in Cursor:', error);
+        console.error('Error opening in terminal:', error);
         sendResponse({ success: false, error: error.message });
       });
     return true; // 非同期レスポンスを返すため
   }
 });
 
-async function handleOpenInCursor(message: OpenInCursorMessage): Promise<NativeResponse> {
+async function handleOpenInTerminal(message: OpenInTerminalMessage): Promise<NativeResponse> {
   try {
     // Native Messaging Host に接続
     const port = chrome.runtime.connectNative(NATIVE_HOST_NAME);
@@ -48,6 +48,8 @@ async function handleOpenInCursor(message: OpenInCursorMessage): Promise<NativeR
         repoPath: message.repoPath,
         branch: message.branch,
         filePath: message.filePath,
+        owner: message.owner,
+        repo: message.repo,
       });
     });
   } catch (error) {
