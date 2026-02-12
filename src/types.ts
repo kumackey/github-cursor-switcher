@@ -4,11 +4,13 @@ export interface RepoMapping {
 }
 
 // Native Messaging のメッセージ型
-export interface OpenInCursorMessage {
-  action: 'openInCursor';
+export interface OpenInTerminalMessage {
+  action: 'openInTerminal';
   repoPath: string;
   branch: string;
   filePath?: string;
+  owner: string;
+  repo: string;
 }
 
 export interface NativeResponse {
