@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"time"
 )
 
@@ -19,6 +20,8 @@ type Message struct {
 	RepoPath string `json:"repoPath"`
 	Branch   string `json:"branch"`
 	FilePath string `json:"filePath,omitempty"`
+	Owner    string `json:"owner,omitempty"`
+	Repo     string `json:"repo,omitempty"`
 }
 
 // Response は Chrome に返すレスポンス
@@ -174,34 +177,31 @@ func main() {
 
 	log(fmt.Sprintf("Successfully switched to branch: %s", message.Branch))
 
-	// Cursor で開く
+	// 開くディレクトリを決定
 	var openPath string
-	if message.FilePath != "" {
-		// 特定のファイルを開く
-		fullPath := filepath.Join(message.RepoPath, message.FilePath)
-		log(fmt.Sprintf("Checking file: %s", fullPath))
 
-		if _, err := os.Stat(fullPath); os.IsNotExist(err) {
-			// ファイルが存在しない場合は警告してリポジトリルートを開く
-			log(fmt.Sprintf("File not found in branch %s: %s", message.Branch, message.FilePath))
-			log("Opening repository root instead")
+	if message.Owner == "quipper" && message.Repo == "monorepo" && message.FilePath != "" {
+		// monorepo の場合: ファイルパスの第1ディレクトリで開く
+		firstDir := strings.SplitN(message.FilePath, "/", 2)[0]
+		openPath = filepath.Join(message.RepoPath, firstDir)
+		log(fmt.Sprintf("Monorepo detected, opening subdirectory: %s", openPath))
+
+		// ディレクトリが存在しない場合はリポジトリルートにフォールバック
+		if info, err := os.Stat(openPath); err != nil || !info.IsDir() {
+			log("Subdirectory not found or not a directory, falling back to repo root")
 			openPath = message.RepoPath
-		} else {
-			openPath = fullPath
-			log(fmt.Sprintf("Opening file in Cursor: %s", openPath))
 		}
 	} else {
-		// リポジトリのルートを開く
 		openPath = message.RepoPath
-		log(fmt.Sprintf("Opening repository in Cursor: %s", openPath))
+		log(fmt.Sprintf("Opening repository root in terminal: %s", openPath))
 	}
 
-	_, err = runCommand("open", []string{"-a", "Cursor", openPath}, message.RepoPath)
+	_, err = runCommand("open", []string{"-a", "Ghostty", openPath}, message.RepoPath)
 	if err != nil {
-		sendMessage(Response{Success: false, Error: fmt.Sprintf("Failed to open in Cursor. Make sure Cursor is installed. Error: %v", err)})
+		sendMessage(Response{Success: false, Error: fmt.Sprintf("Failed to open in Ghostty. Make sure Ghostty is installed. Error: %v", err)})
 		return
 	}
 
-	log("Successfully opened in Cursor")
+	log("Successfully opened in Ghostty")
 	sendMessage(Response{Success: true})
 }
