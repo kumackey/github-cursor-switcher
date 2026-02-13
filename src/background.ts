@@ -50,6 +50,7 @@ async function handleOpenInTerminal(message: OpenInTerminalMessage): Promise<Nat
         filePath: message.filePath,
         owner: message.owner,
         repo: message.repo,
+        prUrl: message.prUrl,
       });
     });
   } catch (error) {

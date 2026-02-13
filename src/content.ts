@@ -292,6 +292,7 @@ async function openInTerminal(filePath: string) {
   }
 
   // Background script 経由で Native Host を呼び出し
+  const prUrl = `https://github.com/${prInfo.owner}/${prInfo.repo}/pull/${prInfo.prNumber}`;
   const message: OpenInTerminalMessage = {
     action: 'openInTerminal',
     repoPath: localPath,
@@ -299,6 +300,7 @@ async function openInTerminal(filePath: string) {
     filePath: filePath,
     owner: prInfo.owner,
     repo: prInfo.repo,
+    prUrl: prUrl,
   };
 
   const response = await chrome.runtime.sendMessage(message);

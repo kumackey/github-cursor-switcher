@@ -11,6 +11,7 @@ export interface OpenInTerminalMessage {
   filePath?: string;
   owner: string;
   repo: string;
+  prUrl: string;
 }
 
 export interface NativeResponse {

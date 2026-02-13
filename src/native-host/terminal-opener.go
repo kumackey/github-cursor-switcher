@@ -22,6 +22,7 @@ type Message struct {
 	FilePath string `json:"filePath,omitempty"`
 	Owner    string `json:"owner,omitempty"`
 	Repo     string `json:"repo,omitempty"`
+	PrURL    string `json:"prUrl,omitempty"`
 }
 
 // Response は Chrome に返すレスポンス
@@ -114,6 +115,30 @@ func runCommand(name string, args []string, dir string) (string, error) {
 	return outputStr, nil
 }
 
+// resolveUserEnv はユーザーのインタラクティブシェルから PATH と claude バイナリパスを取得する
+func resolveUserEnv() (claudePath string, userPATH string, err error) {
+	shell := os.Getenv("SHELL")
+	if shell == "" {
+		shell = "/bin/zsh"
+	}
+	log(fmt.Sprintf("Resolving user env via: %s", shell))
+
+	output, err := exec.Command(shell, "-i", "-c", "echo $PATH && which claude").CombinedOutput()
+	if err != nil {
+		return "", "", fmt.Errorf("failed to resolve user env: %w", err)
+	}
+
+	lines := strings.Split(strings.TrimSpace(string(output)), "\n")
+	if len(lines) < 2 {
+		return "", "", fmt.Errorf("unexpected output: %q", string(output))
+	}
+	userPATH = lines[0]
+	claudePath = lines[1]
+	log(fmt.Sprintf("User PATH: %s", userPATH))
+	log(fmt.Sprintf("Claude binary: %s", claudePath))
+	return claudePath, userPATH, nil
+}
+
 func main() {
 	log("Script started")
 
@@ -125,8 +150,8 @@ func main() {
 		return
 	}
 
-	log(fmt.Sprintf("Parsed - repoPath: %s, branch: %s, filePath: %s",
-		message.RepoPath, message.Branch, message.FilePath))
+	log(fmt.Sprintf("Parsed - repoPath: %s, branch: %s, filePath: %s, prUrl: %s",
+		message.RepoPath, message.Branch, message.FilePath, message.PrURL))
 
 	// パラメータチェック
 	if message.RepoPath == "" {
@@ -196,12 +221,35 @@ func main() {
 		log(fmt.Sprintf("Opening repository root in terminal: %s", openPath))
 	}
 
-	_, err = runCommand("open", []string{"-a", "Ghostty", openPath}, message.RepoPath)
+	// ユーザー環境の解決（claude パスと PATH）
+	claudeBin, userPATH, err := resolveUserEnv()
 	if err != nil {
-		sendMessage(Response{Success: false, Error: fmt.Sprintf("Failed to open in Ghostty. Make sure Ghostty is installed. Error: %v", err)})
+		sendMessage(Response{Success: false, Error: fmt.Sprintf("Claude CLI not found: %v", err)})
 		return
 	}
 
-	log("Successfully opened in Ghostty")
+	// 一時スクリプトを作成（ユーザーの PATH を引き継ぐ）
+	scriptContent := fmt.Sprintf("#!/bin/bash\nexport PATH='%s'\ncd '%s'\nexec %s \"/fetch-pr %s\"\n", userPATH, openPath, claudeBin, message.PrURL)
+	tmpFile := filepath.Join(os.TempDir(), "terminal-opener-cmd.sh")
+	if err := os.WriteFile(tmpFile, []byte(scriptContent), 0755); err != nil {
+		sendMessage(Response{Success: false, Error: fmt.Sprintf("Failed to create temp script: %v", err)})
+		return
+	}
+	log(fmt.Sprintf("Created temp script: %s", tmpFile))
+
+	// Ghostty の新しいウインドウで実行
+	// --command でデフォルトシェルを置き換え、-e の余分なタブを防ぐ
+	_, err = runCommand("open", []string{
+		"-na", "Ghostty",
+		"--args",
+		fmt.Sprintf("--working-directory=%s", openPath),
+		fmt.Sprintf("--command=%s", tmpFile),
+	}, message.RepoPath)
+	if err != nil {
+		sendMessage(Response{Success: false, Error: fmt.Sprintf("Failed to open Ghostty. Make sure Ghostty is installed. Error: %v", err)})
+		return
+	}
+
+	log("Successfully opened Ghostty with claude")
 	sendMessage(Response{Success: true})
 }
